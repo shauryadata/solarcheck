@@ -1,0 +1,85 @@
+{
+  "as_of": "2026-11-03",
+  "state": "NJ",
+  "notes": "Rules and reference numbers used by the economics module. Each entry carries the source it was checked against. Verify again before the final submission.",
+  "federal_tax_credit_owned_systems": {
+    "name": "Residential Clean Energy Credit (IRC Section 25D)",
+    "rate_through_2025": 0.3,
+    "rate_for_expenditures_after": "2025-12-31",
+    "rate_after": 0.0,
+    "rule": "Public Law 119-21 (July 4, 2025) ended the credit for expenditures made after December 31, 2025. An expenditure counts when the installation is completed, so a homeowner-owned system finished in 2026 gets no federal credit.",
+    "source": "https://www.irs.gov/newsroom/faqs-for-modification-of-sections-25c-25d-25e-30c-30d-45l-45w-and-179d-under-public-law-119-21-139-stat-72-july-4-2025-commonly-known-as-the-one-big-beautiful-bill-act-obbb"
+  },
+  "federal_tax_credit_third_party_owned": {
+    "name": "Clean Electricity Investment Credit (IRC Section 48E), claimed by the lease or PPA provider",
+    "note": "Leases and PPAs are stretch goals for this project. The provider can still claim the credit if construction began by July 4, 2026 or the system is placed in service by December 31, 2027.",
+    "source": "https://seia.org/research-resources/clean-energy-provisions-big-beautiful-bill/"
+  },
+  "nj_adi_incentive": {
+    "name": "NJ Administratively Determined Incentive (ADI), part of the Successor Solar Incentive (SuSI) program",
+    "unit": "USD per MWh generated, paid for 15 years",
+    "residential_registered_before_2026_07_27": 85,
+    "residential_registered_on_or_after_2026_07_27": 77,
+    "term_years": 15,
+    "source": "https://www.nj.gov/bpu/pdf/boardorders/2026/20260521/8C%20ORDER%20ADI%203%20Year%20Review%20Cost%20Cap.pdf",
+    "note": "BPU order of May 21, 2026. The program pays per MWh of production, so the yearly ADI payment equals annual kWh / 1000 times the rate."
+  },
+  "nj_net_metering": {
+    "type": "full retail net metering (1 kWh exported offsets 1 kWh imported)",
+    "annual_true_up": "excess generation left at the end of the annual period is paid at the wholesale rate, not the retail rate",
+    "status": "under review by the NJ BPU (docket QO24090723); no final order found as of October 2026",
+    "source": "https://nj.gov/bpu/pdf/publicnotice/Notice_NetMetering_TechConference_2-Revised.pdf",
+    "note": "The program should include a net billing scenario toggle in case the rule changes."
+  },
+  "nj_sales_tax_exemption": {
+    "applies": true,
+    "nj_sales_tax_rate_avoided": 0.06625,
+    "statute": "N.J.S.A. 54:32B-8.33 (solar energy devices or systems are exempt from sales tax)",
+    "source": "https://law.justia.com/codes/new-jersey/title-54/section-54-32b-8-33/"
+  },
+  "electricity_price_reference": {
+    "eia_nj_residential_cents_per_kwh": {
+      "2026-08": 24.61,
+      "2026-07": 25.19,
+      "2026-06": 24.95
+    },
+    "note": "EIA monthly average price for New Jersey residential customers (cents per kWh), pulled from the EIA API on 2026-11-03. The program fetches the full history live; these are fallback values.",
+    "source": "https://api.eia.gov/v2/electricity/retail-sales/data/ (frequency=monthly, stateid=NJ, sectorid=RES, data=price)"
+  },
+  "installed_cost_reference_usd_per_watt": {
+    "lbnl_national_median_2024_installs": 4.0,
+    "energysage_nj_2026_10": 2.59,
+    "solarreviews_nj_2026": 3.15,
+    "nrel_atb_2024_residential": 3.18,
+    "lbnl_northeast_states_2025_median": {
+      "NY": 3.87,
+      "CT": 3.77,
+      "RI": 3.75,
+      "MA": 3.3,
+      "DE": 2.85
+    },
+    "note": "The LBNL public file has no prices for New Jersey systems, so the benchmark uses nearby states from the same file plus the published New Jersey figures above.",
+    "sources": {
+      "lbnl": "https://eta-publications.lbl.gov/sites/default/files/2026-08/distributed_solar_storage-2026_data_update_final.pdf",
+      "energysage": "https://www.energysage.com/local-data/solar-panel-cost/nj/",
+      "solarreviews": "https://www.solarreviews.com/solar-panel-cost/new-jersey",
+      "nrel_atb": "https://atb.nrel.gov/electricity/2024/residential_pv"
+    }
+  },
+  "system_assumptions": {
+    "panel_degradation_per_year": 0.005,
+    "analysis_years": 25,
+    "operations_and_maintenance_usd_per_kw_year": 34,
+    "sources": {
+      "degradation_and_om": "https://atb.nrel.gov/electricity/2024/residential_pv"
+    },
+    "note": "NREL ATB lists 0.7 percent per year degradation and $34 per kW-year O&M; 0.5 percent per year is the commonly used median for modern modules. Keep both as adjustable inputs."
+  },
+  "co2_emission_factor": {
+    "egrid_subregion": "RFCE (RFC East), which covers New Jersey",
+    "lb_co2_per_mwh": 596.9,
+    "kg_co2_per_kwh": 0.2708,
+    "egrid_year": "eGRID2023",
+    "source": "https://www.epa.gov/system/files/documents/2025-06/summary_tables_rev2.pdf"
+  }
+}
