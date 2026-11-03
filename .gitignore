@@ -1,0 +1,17 @@
+# secrets
+.env
+# cached API responses
+cache/*
+!cache/.gitkeep
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+# jupyter
+.ipynb_checkpoints/
+# editors and OS
+.vscode/
+.idea/
+.DS_Store
