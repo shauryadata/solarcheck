@@ -8,7 +8,29 @@ SolarCheck checks a residential solar quote for a home in New Jersey. The user e
 
 ### Functionalities
 
-- (to be filled in as modules are completed)
+- Validates cash and loan quotes, compares installed cost per watt, and calculates
+  monthly loan payments, including zero-interest loans.
+
+### Quote models
+
+```python
+from solarcheck.quote import LoanQuote, Quote
+
+cash = Quote(size_kw=8, price=28000)  # financing defaults to "cash"
+loan = LoanQuote(size_kw=8, price=28000, term_years=10, apr=0.05, down_payment=5000)
+print(cash.cost_per_watt)
+print(loan.monthly_payment())
+```
+
+APR is a decimal (`0.05` means 5%). Loan terms are positive whole years.
+Quotes compare equal when size, price, and financing match; loan terms are not
+part of equality. Sorting quotes orders them by cost per watt.
+The shared interface uses `price`, `financing`, `term_years`, and `apr`, replacing
+the earlier prototype names. Use the `cost_per_watt` property rather than a
+`price_per_watt()` method.
+
+Run the demo with `python -m solarcheck.quote` and its tests with
+`python -m pytest tests/test_quote.py`.
 
 ## Project file and module structure
 
