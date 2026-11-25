@@ -32,6 +32,25 @@ the earlier prototype names. Use the `cost_per_watt` property rather than a
 Run the demo with `python -m solarcheck.quote` and its tests with
 `python -m pytest tests/test_quote.py`.
 
+## Economics
+
+`solarcheck.economics` reads the assumptions and NJ ADI rates from
+`data/nj_incentives.json`. `cash_flows(...)` yields 25 yearly dictionaries with
+`year`, `production_kwh`, `savings`, `adi`, `om`, `loan_payments`, and `net`.
+Registration dates can be `datetime.date` objects or ISO strings (`2026-07-27`).
+Production degrades from year two; ADI ends after year 15, and loan payments
+end after the loan term. Electricity savings exclude surplus production.
+
+For 2026 owned systems, pass the full cash price or loan down payment as
+`net_cost` to `net_present_value(net_cost, nets, discount_rate=0.05)`.
+Build yearly nets with `[row["net"] for row in cash_flows(...)]`.
+Use `payback_years(net_cost, first_year_net)` only for cash quotes; for loans,
+report first-year net instead.
+
+Run the fixed-input demo with `python -m solarcheck.economics` and the
+offline tests with `python -m pytest tests/test_economics.py`.
+The demo uses a fixed electricity rate while the tariff module is pending.
+
 ## Project file and module structure
 
 ```
