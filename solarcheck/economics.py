@@ -23,6 +23,7 @@ from pathlib import Path
 import numpy as np
 
 from .quote import LoanQuote, Quote
+from .tariff import Tariff
 
 
 def _load_incentives():
@@ -128,11 +129,8 @@ def net_present_value(net_cost, nets, discount_rate=0.05):
 
 
 if __name__ == "__main__":
-    from types import SimpleNamespace
-
     cash = Quote(size_kw=8, total_price=28000)
-    # Tariff is supplied as a fixed rate until the tariff module is implemented.
-    tariff = SimpleNamespace(rate_per_kwh=0.2461)
+    tariff = Tariff(rate_per_kwh=0.2461)
     rows = list(cash_flows(cash, 10439, 12000, tariff, date(2026, 7, 27)))
     nets = [row["net"] for row in rows]
     print(f"First-year net: ${nets[0]:,.2f}")
