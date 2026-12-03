@@ -8,7 +8,122 @@ SolarCheck checks a residential solar quote for a home in New Jersey. The user e
 
 ### Functionalities
 
-- (to be filled in as modules are completed)
+- Validates cash and loan quotes, compares installed cost per watt, and calculates
+  monthly loan payments, including zero-interest loans.
+
+### Quote models
+
+```python
+from solarcheck.quote import LoanQuote, Quote
+
+cash = Quote(size_kw=8, price=28000)  # financing defaults to "cash"
+loan = LoanQuote(size_kw=8, price=28000, term_years=10, apr=0.05, down_payment=5000)
+print(cash.cost_per_watt)
+print(loan.monthly_payment())
+```
+
+APR is a decimal (`0.05` means 5%). Loan terms are positive whole years.
+Quotes compare equal when size, price, and financing match; loan terms are not
+part of equality. Sorting quotes orders them by cost per watt.
+The shared interface uses `price`, `financing`, `term_years`, and `apr`, replacing
+the earlier prototype names. Use the `cost_per_watt` property rather than a
+`price_per_watt()` method.
+
+Run the demo with `python -m solarcheck.quote` and its tests with
+`python -m pytest tests/test_quote.py`.
+
+## Manual tariffs
+
+```python
+from solarcheck.tariff import Tariff
+
+tariff = Tariff(rate_per_kwh=0.25, fixed_monthly_charge=10)
+print(tariff.monthly_bill(1000))  # $260 for 1,000 kWh
+annual_use = tariff.annual_use_kwh(260)  # 12,000 kWh from an average monthly bill
+```
+
+The energy rate is in USD/kWh and must be finite and positive. The fixed
+monthly charge is in USD, defaults to zero, and must be finite and nonnegative.
+Conversions reject invalid inputs and bills below the fixed charge.
+These estimates assume a flat rate and exclude taxes, tiered/time-of-use rates,
+and other variable fees. Use an average monthly bill for annual usage; actual
+metered annual kWh is preferable when available.
+
+Pass the tariff directly to `cash_flows(...)`. Fixed charges remain payable
+after solar installation and are not counted as energy savings.
+OpenEI lookup is not implemented yet.
+
+Run `python -m solarcheck.tariff` for the demo and
+`python -m pytest tests/test_tariff.py` for offline tests.
+
+## Economics
+
+`solarcheck.economics` reads the assumptions and NJ ADI rates from
+`data/nj_incentives.json`. `cash_flows(...)` yields 25 yearly dictionaries with
+`year`, `production_kwh`, `savings`, `adi`, `om`, `loan_payments`, and `net`.
+Registration dates can be `datetime.date` objects or ISO strings (`2026-07-27`).
+Production degrades from year two; ADI ends after year 15, and loan payments
+end after the loan term. Electricity savings exclude surplus production.
+
+For 2026 owned systems, pass the full cash price or loan down payment as
+`net_cost` to `net_present_value(net_cost, nets, discount_rate=0.05)`.
+Build yearly nets with `[row["net"] for row in cash_flows(...)]`.
+Use `payback_years(net_cost, first_year_net)` only for cash quotes; for loans,
+report first-year net instead.
+
+Run the fixed-input demo with `python -m solarcheck.economics` and the
+offline tests with `python -m pytest tests/test_economics.py`.
+The demo uses a manually entered `Tariff` with a fixed electricity rate.
+
+## Manual quote analysis
+
+`QuoteAnalysis` combines a quote and tariff with supplied production and benchmark
+data. Site lookup, PVWatts estimation, and automatic benchmark loading are still
+planned; for now, `site` is a descriptive label, not a validated location.
+
+```python
+from solarcheck.analysis import QuoteAnalysis
+from solarcheck.quote import Quote
+from solarcheck.tariff import Tariff
+
+tariff = Tariff(rate_per_kwh=0.25, fixed_monthly_charge=10)
+analysis = QuoteAnalysis("NJ home", Quote(size_kw=8, total_price=28000), tariff)
+result = analysis.run(
+    monthly_production_kwh=[1000] * 12,  # illustrative values, January to December
+    annual_use_kwh=tariff.annual_use_kwh(260),
+    registration_date="2026-07-27",
+    benchmark_per_watt=4.0,
+    benchmark_source="Illustrative Northeast residential benchmark, USD/W",
+)
+print(result["summary"])
+analysis.to_csv(result, "report.csv")
+```
+
+Production requires exactly twelve finite, nonnegative kWh values; annual
+production is their sum. The supplied benchmark must be positive in USD/W,
+with a source label identifying its geography, vintage, and origin. The price
+difference is a percentage relative to that benchmark, not a fairness verdict.
+
+The result contains `summary`, `monthly_production_kwh`, and `cash_flows`.
+The CSV contains one summary row, retaining full numeric precision and the
+benchmark source. Monetary fields are USD; escalation, discount rate, and APR
+are decimal fractions. `analysis_years` reports the configured horizon.
+Average monthly electricity savings are first-year electricity savings divided
+by twelve, not a seasonal forecast or net loan cash flow. Fixed utility charges
+remain payable and do not count as savings.
+
+Cash payback uses first-year net (including ADI and maintenance). Loans have no
+simple-payback value; cash quotes with nonpositive first-year net also have no
+value. `payback_status` explains the blank CSV cell in either case.
+`lifetime_net_benefit` and `npv` deduct the full cash price or loan down payment;
+yearly loan payments are already deducted from cash flows. File and calculation
+errors propagate to the caller rather than returning a partial report.
+The analysis uses the current economics module's configured owned-system rules;
+it is not a general historical tax-credit calculator.
+
+Run the offline workflow tests with `python -m pytest tests/test_analysis.py`.
+Run analysis from the repository root: the current economics incentive loader
+resolves its data file relative to the working directory.
 
 ## Project file and module structure
 
