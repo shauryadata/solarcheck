@@ -3,6 +3,7 @@
 # cached API responses
 cache/*
 !cache/.gitkeep
+!cache/fetch_pvwatts_*.json
 # python
 __pycache__/
 *.pyc
@@ -15,3 +16,5 @@ venv/
 .vscode/
 .idea/
 .DS_Store
+# report written by main.ipynb
+report.csv
