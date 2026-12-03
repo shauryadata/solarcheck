@@ -17,10 +17,11 @@ solarcheck/
 ├── main.ipynb                 main program: imports the modules and runs one quote end to end
 ├── README.md
 ├── requirements.txt
+├── pytest.ini                 lets pytest find the package from the repo root
 ├── .env.example               copy to .env and add your API keys
 ├── solarcheck/                package with the modules
 │   ├── exceptions.py          custom exceptions
-│   ├── site.py                Site class (location, roof tilt and direction)
+│   ├── solar_site.py          Site class (location, roof tilt and direction)
 │   ├── quote.py               Quote and LoanQuote classes
 │   ├── tariff.py              Tariff class (utility rate and fixed charges)
 │   ├── production.py          PVWatts production estimate
@@ -44,7 +45,7 @@ solarcheck/
 ```bash
 git clone https://github.com/shauryadata/solarcheck.git
 cd solarcheck
-python3 -m venv .venv
+python3.12 -m venv .venv     # the course allows Python 3.12, 3.13 or 3.14 only
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env        # then paste your API keys into .env
@@ -55,7 +56,7 @@ cp .env.example .env        # then paste your API keys into .env
 ```bat
 git clone https://github.com/shauryadata/solarcheck.git
 cd solarcheck
-python -m venv .venv
+py -3.12 -m venv .venv       :: the course allows Python 3.12, 3.13 or 3.14 only
 .venv\Scripts\activate
 pip install -r requirements.txt
 copy .env.example .env      :: then paste your API keys into .env

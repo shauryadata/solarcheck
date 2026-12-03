@@ -5,7 +5,40 @@ SolarCheck: Solar Quote Evaluation and Payback Analysis (AAI 551, Stevens Instit
 Group 7: Shauryaditya Singh and Deeraj Rao
 Custom exceptions used across the package.
 
-Planned (from the proposal):
+  SolarCheckError       base class, so the notebook can catch every SolarCheck error with one except
   InvalidLocationError  raised when the ZIP code is not a New Jersey ZIP code
-  DataLoadError         raised when a data file or cached API response cannot be read
+  DataLoadError         raised when a data file or the PVWatts API cannot be read
+
+Run the demo from the repo root with:  python -m solarcheck.exceptions
 """
+
+
+class SolarCheckError(Exception):
+    """Base class for all errors raised by the SolarCheck package."""
+
+
+class InvalidLocationError(SolarCheckError):
+    """Raised when the ZIP code is not a New Jersey ZIP code."""
+    def __init__(self, zip_code, reason):
+        self.zip_code = zip_code
+        self.reason = reason
+        super().__init__(f"Invalid location {zip_code}: {reason}")
+
+
+class DataLoadError(SolarCheckError):
+    """Raised when a data file or the PVWatts API cannot be read."""
+    def __init__(self, source, reason):
+        self.source = source
+        self.reason = reason
+        super().__init__(f"Could not load {source}: {reason}")
+
+
+if __name__ == "__main__":
+    try:
+        raise InvalidLocationError(10001, "This ZIP code is in NY, SolarCheck covers New Jersey only")
+    except InvalidLocationError as e:
+        print(e)
+    try:
+        raise DataLoadError("data/x.csv", "file not found")
+    except DataLoadError as e:
+        print(e)
