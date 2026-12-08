@@ -5,24 +5,29 @@ SolarCheck: Solar Quote Evaluation and Payback Analysis (AAI 551, Stevens Instit
 Group 7: Shauryaditya Singh and Deeraj Rao
 Quote: the numbers from the installer.
 
-Planned (from the proposal):
+Implemented:
   class Quote      system size in kW, total price, financing type (cash or loan).
                    __str__() for a readable summary, __eq__() to compare two quotes,
                    __lt__() so quotes can be sorted by price per watt.
   class LoanQuote  subclass of Quote that adds the loan term and interest rate (inheritance).
 """
 import math
+from numbers import Real
 
 class Quote:
     """
     Represents a solar quote with system size, total price, and financing type.
     """
     def __init__(self, size_kw, total_price, financing_type="cash"):
-        """Initialize a Quote with size in kW, total price, and financing type."""
+        """Create a quote with finite positive size and price, or raise ValueError."""
+        for name, value in (("size_kw", size_kw), ("total_price", total_price)):
+            if (isinstance(value, bool) or not isinstance(value, Real)
+                    or not math.isfinite(value) or value <= 0):
+                raise ValueError(f"{name} must be a finite positive number")
         self.size_kw = size_kw
         self.total_price = total_price
         self.financing_type = financing_type
-        self.__price_per_watt = self.total_price / (self.size_kw * 1000) if self.size_kw > 0 else 0
+        self.__price_per_watt = self.total_price / (self.size_kw * 1000)
 
     def __eq__(self, other):
         """Check if two quotes are equal based on size, total price, and financing type."""

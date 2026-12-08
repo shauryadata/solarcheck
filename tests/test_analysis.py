@@ -11,6 +11,7 @@ from solarcheck.tariff import Tariff
 
 
 def run_analysis(quote=None, **overrides):
+    """Run a supplied quote with fixed offline inputs and optional overrides."""
     analysis = QuoteAnalysis("NJ home", quote if quote is not None else Quote(8, 28000),
                              Tariff(0.25, fixed_monthly_charge=10))
     inputs = {
@@ -27,6 +28,7 @@ def run_analysis(quote=None, **overrides):
 
 
 def test_cash_summary_and_cash_flows():
+    """Verify cash savings, payback, and lifetime totals against hand calculations."""
     result = run_analysis()
     summary = result["summary"]
     assert summary["annual_production_kwh"] == 12000
@@ -47,6 +49,7 @@ def test_cash_summary_and_cash_flows():
 
 
 def test_loan_initial_cost_and_payback():
+    """Account for the down payment and loan term without reporting cash payback."""
     quote = LoanQuote(8, 28000, term_years=10, apr=0, down_payment=4000)
     result = run_analysis(quote)
     summary = result["summary"]
@@ -63,6 +66,7 @@ def test_loan_initial_cost_and_payback():
 
 
 def test_nonpositive_cash_net_has_explicit_status():
+    """Explain unavailable payback when cash operating benefits are nonpositive."""
     summary = run_analysis(monthly_production_kwh=[0] * 12)["summary"]
     assert summary["first_year_net"] == -272
     assert summary["payback_years"] is None
@@ -70,6 +74,7 @@ def test_nonpositive_cash_net_has_explicit_status():
 
 
 def test_discounted_npv_and_registration_date():
+    """Normalize datetime registration and discount each year's net benefit."""
     result = run_analysis(discount_rate=0.1,
                           registration_date=datetime(2026, 7, 26, 23, 59))
     summary = result["summary"]
@@ -96,21 +101,26 @@ def test_discounted_npv_and_registration_date():
     {"discount_rate": -1},
 ])
 def test_invalid_run_inputs(overrides):
+    """Reject invalid production, benchmark, date, and financial assumptions."""
     with pytest.raises(ValueError):
         run_analysis(**overrides)
 
 
-@pytest.mark.parametrize("quote", [
-    Quote(0, 28000),
-    Quote(8, -1),
-    Quote(8, 28000, financing_type="loan"),
+@pytest.mark.parametrize(("field", "value"), [
+    ("size_kw", 0),
+    ("total_price", -1),
+    ("financing_type", "loan"),
 ])
-def test_invalid_quote_inputs(quote):
+def test_invalid_quote_inputs(field, value):
+    """Revalidate quotes whose public attributes were changed after construction."""
+    quote = Quote(8, 28000)
+    setattr(quote, field, value)
     with pytest.raises(ValueError):
         run_analysis(quote)
 
 
 def test_csv_summary_and_file_errors(tmp_path):
+    """Export a complete summary and propagate errors for unwritable paths."""
     result = run_analysis(LoanQuote(8, 28000, 10, 0, 4000))
     result["summary"]["site"] = "Home, NJ"
     path = tmp_path / "report.csv"
@@ -130,5 +140,6 @@ def test_csv_summary_and_file_errors(tmp_path):
 
 
 def test_supplied_monthly_generator_is_copied():
+    """Materialize monthly production supplied as a one-shot generator."""
     result = run_analysis(monthly_production_kwh=(1000 for _ in range(12)))
     assert result["monthly_production_kwh"] == [1000] * 12

@@ -5,7 +5,7 @@ SolarCheck: Solar Quote Evaluation and Payback Analysis (AAI 551, Stevens Instit
 Group 7: Shauryaditya Singh and Deeraj Rao
 Tariff: what the utility charges.
 
-Manual flat-rate tariffs are supported. OpenAI lookup is planned.
+Manual flat-rate tariffs are supported. OpenEI lookup is planned.
 """
 
 import math
