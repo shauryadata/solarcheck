@@ -141,9 +141,8 @@ class QuoteAnalysis:
             "cash_flows": rows,
         }
 
-    @staticmethod
-    def to_csv(result, path):
-        """Write one summary row; propagate file errors to the caller.
+    def to_csv(self, result, path):
+        """Export a result through the analysis instance; propagate file errors.
 
         Monetary fields are USD, energy fields are kWh, and rates use decimal
         fractions except price_difference_percent. None becomes a blank cell;

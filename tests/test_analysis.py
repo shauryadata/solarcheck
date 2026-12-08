@@ -121,10 +121,12 @@ def test_invalid_quote_inputs(field, value):
 
 def test_csv_summary_and_file_errors(tmp_path):
     """Export a complete summary and propagate errors for unwritable paths."""
-    result = run_analysis(LoanQuote(8, 28000, 10, 0, 4000))
+    quote = LoanQuote(8, 28000, 10, 0, 4000)
+    analysis = QuoteAnalysis("NJ home", quote, Tariff(0.25, 10))
+    result = run_analysis(quote)
     result["summary"]["site"] = "Home, NJ"
     path = tmp_path / "report.csv"
-    QuoteAnalysis.to_csv(result, path)
+    analysis.to_csv(result, path)
     with path.open(newline="", encoding="utf-8") as source:
         reader = csv.DictReader(source)
         rows = list(reader)
@@ -136,7 +138,7 @@ def test_csv_summary_and_file_errors(tmp_path):
     assert rows[0]["benchmark_source"] == result["summary"]["benchmark_source"]
     assert float(rows[0]["npv"]) == pytest.approx(result["summary"]["npv"])
     with pytest.raises(FileNotFoundError):
-        QuoteAnalysis.to_csv(result, tmp_path / "missing" / "report.csv")
+        analysis.to_csv(result, tmp_path / "missing" / "report.csv")
 
 
 def test_supplied_monthly_generator_is_copied():
