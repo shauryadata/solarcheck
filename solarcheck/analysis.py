@@ -5,8 +5,8 @@ SolarCheck: Solar Quote Evaluation and Payback Analysis (AAI 551, Stevens Instit
 Group 7: Shauryaditya Singh and Deeraj Rao
 Analysis: combine supplied production and benchmark data with quote economics.
 
-Site, production lookup, and benchmark loading are not implemented yet.
-Use a site label, twelve monthly production values, and a sourced benchmark.
+Accepts a site label, twelve monthly production values, and a sourced benchmark.
+The notebook supplies these from Site, PVWatts estimation, and benchmark loading.
 """
 
 import csv
@@ -141,9 +141,8 @@ class QuoteAnalysis:
             "cash_flows": rows,
         }
 
-    @staticmethod
-    def to_csv(result, path):
-        """Write one summary row; propagate file errors to the caller.
+    def to_csv(self, result, path):
+        """Export a result through the analysis instance; propagate file errors.
 
         Monetary fields are USD, energy fields are kWh, and rates use decimal
         fractions except price_difference_percent. None becomes a blank cell;

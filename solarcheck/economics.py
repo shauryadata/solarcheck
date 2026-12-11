@@ -5,7 +5,7 @@ SolarCheck: Solar Quote Evaluation and Payback Analysis (AAI 551, Stevens Instit
 Group 7: Shauryaditya Singh and Deeraj Rao
 Economics: what the system is worth over 25 years.
 
-Planned (from the proposal):
+Implemented:
   payback_years()        yearly savings and net cost in, simple payback out.
   cash_flows()           generator that yields one year of cash flow at a time, applying
                          panel degradation and electricity rate escalation (Part 2 generator).
@@ -28,8 +28,7 @@ from .tariff import Tariff
 
 def _load_incentives():
     """Read the project's incentive rules from the JSON file."""
-    from pathlib import Path
-    file_path = Path("data/nj_incentives.json")
+    file_path = Path(__file__).resolve().parent.parent / "data" / "nj_incentives.json"
     with file_path.open(encoding="utf-8") as source:
         return json.load(source)
 
