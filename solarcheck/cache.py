@@ -20,6 +20,7 @@ CACHE_DIR = os.path.join(os.path.dirname(__file__), "..", "cache")
 def cache_json(func):
     """Decorator: save the result of func as JSON and reuse the saved file next time."""
     def wrapper(*args):
+        """Return the saved result when there is one, otherwise call func and save it."""
         name = "_".join(str(arg) for arg in args)
         path = os.path.join(CACHE_DIR, f"{func.__name__}_{name}.json")
         if os.path.exists(path):
@@ -35,6 +36,7 @@ def cache_json(func):
 if __name__ == "__main__":
     @cache_json
     def square(number):
+        """Return the square of a number."""
         print("working it out...")
         return number * number
 

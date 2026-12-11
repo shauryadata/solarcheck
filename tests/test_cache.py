@@ -18,6 +18,7 @@ def test_cache_json_calls_the_function_once(tmp_path, monkeypatch):
 
     @cache.cache_json
     def double(number):
+        """Return twice the number and remember the call."""
         calls.append(number)
         return number * 2
 

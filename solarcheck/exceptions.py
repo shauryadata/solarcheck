@@ -20,6 +20,7 @@ class SolarCheckError(Exception):
 class InvalidLocationError(SolarCheckError):
     """Raised when the ZIP code is not a New Jersey ZIP code."""
     def __init__(self, zip_code, reason):
+        """Store the ZIP code and the reason, and build the message."""
         self.zip_code = zip_code
         self.reason = reason
         super().__init__(f"Invalid location {zip_code}: {reason}")
@@ -28,6 +29,7 @@ class InvalidLocationError(SolarCheckError):
 class DataLoadError(SolarCheckError):
     """Raised when a data file or the PVWatts API cannot be read."""
     def __init__(self, source, reason):
+        """Store the source and the reason, and build the message."""
         self.source = source
         self.reason = reason
         super().__init__(f"Could not load {source}: {reason}")
