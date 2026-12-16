@@ -28,10 +28,13 @@ How the two subsets were made: the 2.4 GB CSV inside `LBNL_distributed_solar_dat
 
 Hand-written rules and reference numbers for New Jersey, each with the source it was checked against: the end of the federal 25D credit for owned systems, the NJ ADI incentive rates and the July 27, 2026 cutoff, net metering status, the NJ sales tax exemption, installed cost references, degradation and O&M assumptions, and the eGRID CO2 factor for the RFCE region.
 
-## Live APIs (not stored here)
+## Live API (not stored here)
 
-- PVWatts v8 (NREL / NLR): monthly and annual production for a location and system size. https://developer.nlr.gov/docs/solar/pvwatts/v8/
-- OpenEI Utility Rate Database v7: residential tariffs by location. https://openei.org/services/doc/rest/util_rates/?version=7
-- EIA API v2: New Jersey residential electricity prices by month. https://www.eia.gov/opendata/documentation.php
+- PVWatts v8 (NLR, formerly NREL): monthly and yearly production for a location and system size. https://developer.nlr.gov/docs/solar/pvwatts/v8/
 
-Responses are cached as JSON under `cache/` (ignored by git).
+Each PVWatts answer is saved as a JSON file under `cache/`. The saved answer for the example home (Jersey City 07302, 8 kW) is committed, so `main.ipynb` runs without an API key.
+
+## Other numbers and tables
+
+- Electricity rate: the New Jersey average residential price, 24.61 cents per kWh in August 2026, from the U.S. Energy Information Administration. It is typed into `main.ipynb`. https://www.eia.gov/electricity/data/browser/
+- ZIP codes: the pgeocode library downloads the GeoNames U.S. postal code table on the first run (CC BY 4.0). https://download.geonames.org/export/zip/

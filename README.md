@@ -1,38 +1,257 @@
 # SolarCheck: Solar Quote Evaluation and Payback Analysis
 
-AAI 551 (Python) course project, Stevens Institute of Technology, Fall 2026. Group 7.
+AAI 551 (Python) course project, Stevens Institute of Technology, Fall 2026. Group 7: Shauryaditya Singh and Deeraj Rao.
 
 ## Project description
 
-SolarCheck checks a residential solar quote for a home in New Jersey. The user enters the address or ZIP code, the monthly electricity bill, and the numbers from the quote (system size in kW, total price, and whether it is cash or loan). The program estimates how much electricity the system will produce, compares the price per watt with public benchmarks, and works out monthly savings, simple payback, 25-year savings and NPV under the rules that apply in 2026.
+### Overview
+
+A solar installer gives a homeowner a quote, for example 8 kW for $42,000. Most homeowners cannot tell if that price is fair, or how long the system takes to pay for itself. The 30% federal tax credit for home solar also ended after December 31, 2025, so older payback calculators give numbers that are too good.
+
+SolarCheck checks one solar quote for a home in New Jersey. The user types four numbers: the ZIP code, the average monthly electricity bill, the system size in kW, and the total price. The program estimates how much electricity the system will make, compares the price per watt with real home systems, and works out the payback under the 2026 rules.
 
 ### Functionalities
 
-- Validates cash and loan quotes, compares installed cost per watt, and calculates
-  monthly loan payments, including zero-interest loans.
+- Checks that the ZIP code is a real New Jersey ZIP code, and finds its city and coordinates.
+- Estimates monthly and yearly production with PVWatts, the solar model from the U.S. national laboratory NLR (formerly NREL). The answer is saved in the `cache` folder, so the API is called only once per home.
+- Compares the quote's price per watt with 63,111 real home systems and gives a verdict: low, typical, or high.
+- Works out first-year savings, the New Jersey incentive income, simple payback, the net benefit over 25 years, and the NPV. Cash quotes and loan quotes are both supported.
+- Sorts several quotes, so the cheapest price per watt comes first.
+- Draws two charts (monthly production, and money back over 25 years), prints a plain report, and saves `report.csv`.
+- Rejects bad inputs with a clear message and asks again.
+
+### Example result
+
+For the example home (ZIP code 07302, $250 monthly bill, 8 kW, $28,000) the notebook prints:
+
+| Output | Value |
+| --- | --- |
+| Yearly production | 10,439 kWh, about 86% of what the home uses |
+| Price per watt | $3.50, typical (most homes paid $3.18 to $4.85) |
+| Payback | 9.0 years |
+| Net benefit over 25 years | $64,431 |
+| NPV at a 5% discount rate | $22,692 |
+
+The same home with a $42,000 quote gives $5.25 per watt, a verdict of high, and a payback of 13.5 years.
+
+## Project file and module structure
+
+```
+solarcheck/
+├── main.ipynb                 main program: imports the modules and checks one quote end to end
+├── README.md
+├── requirements.txt           libraries to install
+├── pytest.ini                 lets pytest find the package from the repo root
+├── .env.example               template for the optional API key
+├── solarcheck/                the package, nine modules
+│   ├── exceptions.py          custom exceptions
+│   ├── solar_site.py          Site class (ZIP code lookup, roof tilt and direction)
+│   ├── quote.py               Quote and LoanQuote classes
+│   ├── tariff.py              Tariff class (electricity rate and fixed charge)
+│   ├── production.py          PVWatts production estimate
+│   ├── cache.py               decorator that saves API answers as JSON files
+│   ├── benchmark.py           price per watt check against real home systems
+│   ├── economics.py           cash flow generator, payback, and NPV
+│   └── analysis.py            QuoteAnalysis class: puts it all together and writes the CSV report
+├── tests/                     8 pytest files, 120 test cases
+├── data/                      data files and their sources (see data/README.md)
+└── cache/                     saved PVWatts answer for the example home
+```
+
+How the parts connect when `main.ipynb` runs:
+
+```
+ZIP code     -> Site (solar_site.py)                  city, latitude, longitude
+Site, size   -> estimate_production (production.py)   calls PVWatts, cache.py saves the answer in cache/
+size, price  -> Quote or LoanQuote (quote.py)
+Quote        -> price_per_watt (benchmark.py)         reads data/tts_northeast_residential_priced.csv.gz
+bill         -> Tariff (tariff.py)                    yearly electricity use
+all of these -> QuoteAnalysis (analysis.py)           uses economics.py and data/nj_incentives.json
+result       -> charts, plain report, report.csv
+```
+
+## Dependencies, environment and libraries
+
+- Python 3.12, 3.13, or 3.14. We wrote the project on Python 3.12.10, and the tests and the notebook also pass on 3.13 and 3.14.
+- Git, and VS Code with the Python and Jupyter extensions.
+- Internet for the install and for the first run. The first run downloads a ZIP code table of about 3 MB.
+- Jupyter kernel: Python 3 (ipykernel), kernel name `python3`, taken from the `.venv` environment that is created in the steps below. In VS Code it is listed as `.venv`.
+
+| Library | What it does in this project |
+| --- | --- |
+| pandas | reads the two data files and finds the quartiles and the median price |
+| numpy | discounts the 25 yearly cash flows for the NPV, and builds the running balance for the chart |
+| matplotlib | draws the two charts in the notebook |
+| requests | calls the PVWatts API |
+| pgeocode | looks up the ZIP code |
+| python-dotenv | reads the optional API key from the `.env` file |
+| pytest | runs the test cases |
+| notebook | Jupyter and the ipykernel kernel |
+
+All of them are installed from `requirements.txt` in Step 4.
+
+## How to run the program
+
+Follow the steps in order. Each step shows the Mac command and the Windows command where they differ.
+
+**Step 1. Install the tools.**
+
+- Python 3.12, 3.13, or 3.14 from https://www.python.org/downloads/. On Windows, tick "Add python.exe to PATH" in the installer.
+- Git from https://git-scm.com/downloads.
+- VS Code from https://code.visualstudio.com. Open it, click the Extensions icon on the left bar, and install the "Python" extension and the "Jupyter" extension.
+
+**Step 2. Download the project.** Open Terminal on Mac, or Command Prompt on Windows (not PowerShell), and run:
+
+```
+git clone https://github.com/shauryadata/solarcheck.git
+cd solarcheck
+```
+
+**Step 3. Create the virtual environment and turn it on.**
+
+Mac:
+
+```bash
+python3 --version
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+Windows:
+
+```bat
+py --version
+py -m venv .venv
+.venv\Scripts\activate
+```
+
+The first line must print 3.12, 3.13, or 3.14. If it prints an older version, use `python3.12 -m venv .venv` on Mac or `py -3.12 -m venv .venv` on Windows. After the last line, the prompt starts with `(.venv)`.
+
+**Step 4. Install the libraries.** This takes one or two minutes.
+
+```
+pip install -r requirements.txt
+```
+
+**Step 5. Run the tests.**
+
+```
+python -m pytest -q
+```
+
+The last line should say `120 passed`.
+
+**Step 6. Open the notebook in VS Code.** In VS Code choose File, then Open Folder, and pick the `solarcheck` folder from Step 2. Click `main.ipynb` in the file list on the left.
+
+**Step 7. Pick the kernel.** Click "Select Kernel" at the top right of the notebook, choose "Python Environments", and pick `.venv`.
+
+**Step 8. Run the program.** Click "Run All" at the top of the notebook. A question box opens at the top of the VS Code window four times: ZIP code, monthly bill, system size, and price. Press Enter each time to keep the example home. This run needs no API key, because the PVWatts answer for the example home is saved in the `cache` folder.
+
+**Step 9. Read the results.** The notebook prints the numbers from the "Example result" table above, draws two charts, shows three quotes sorted by price per watt, shows two rejected ZIP codes, and ends with `Saved report.csv`. The file `report.csv` appears in the project folder.
+
+**Step 10. Try your own inputs (optional).** Click "Run All" again and type your own answers.
+
+- A different bill or price works right away. A price of 42000 gives the verdict high.
+- A wrong answer is rejected and asked again. Try the ZIP code 10001 (New York), or the bill `abc`.
+- A different New Jersey ZIP code or system size needs a free API key, because PVWatts has to be called for the new home. Get the key at https://developer.nlr.gov/signup/ (it arrives by email in about a minute). Then copy the template with `cp .env.example .env` on Mac or `copy .env.example .env` on Windows, open `.env`, paste the key after `NREL_API_KEY=`, and save. Click "Restart", then "Run All". Without the key the notebook stops at section 2 with the message `Could not load PVWatts`.
+
+**Without VS Code.** After Step 5, run `jupyter notebook main.ipynb`. The notebook opens in the browser with the kernel Python 3 (ipykernel). Choose Run, then Run All Cells. The four questions appear below the first code cell of section 1.
+
+**Module demos.** Each module can also be run on its own from the project folder, for example `python -m solarcheck.quote` or `python -m solarcheck.solar_site`.
+
+## How the requirements are met
+
+### Part 1
+
+| # | Requirement | Where it is in the code |
+| --- | --- | --- |
+| 1 | Two classes with a relationship | `Quote` and `LoanQuote` in `quote.py` (inheritance: `LoanQuote` adds the loan term, the APR, the down payment, and `monthly_payment()`). `QuoteAnalysis` in `analysis.py` holds a `Quote` and a `Tariff` (composition). `Site` in `solar_site.py` and `Tariff` in `tariff.py` are two more classes. The objects are created in `main.ipynb`. |
+| 2 | Two functions | `estimate_production()` in `production.py`, `price_per_watt()` in `benchmark.py`, and `cash_flows()`, `payback_years()`, and `net_present_value()` in `economics.py`. |
+| 3 | Two advanced libraries | pandas reads the data files and finds the quartiles in `benchmark.py`. NumPy works out the NPV in `economics.py` and the running balance in `main.ipynb`. matplotlib draws the two charts in `main.ipynb`. |
+| 4 | Two exception scenarios and two pytest cases | (1) A wrong ZIP code: `Site` raises `InvalidLocationError`, and `main.ipynb` catches it and asks again. (2) Text instead of a number: `ask_number()` in `main.ipynb` catches `ValueError` and asks again. (3) A data file or the PVWatts API cannot be read: `read_column()` in `benchmark.py` and `fetch_pvwatts()` in `production.py` catch the error and raise `DataLoadError`. The `tests` folder has 120 pytest cases in 8 files, for example `test_solar_site.py` and `test_economics.py`. |
+| 5 | Data I/O | Reads two compressed CSV files with pandas (`benchmark.py`). Reads `data/nj_incentives.json` (`economics.py`). Reads and writes JSON files in `cache/` (`cache.py`). Calls the PVWatts web API (`production.py`). Writes `report.csv` (`to_csv()` in `analysis.py`). |
+| 6 | Two loops and two if statements | `while` loops for the input questions in `main.ipynb`. A `for` loop over the 25 years in `cash_flows()` (`economics.py`). An `if`, `elif`, `else` for the verdict in `price_per_watt()` (`benchmark.py`). `if` checks on the ZIP code, tilt, and direction in `Site.__init__()` (`solar_site.py`). |
+| 7 | Two mutable and two immutable types | Mutable: list (the twelve monthly kWh values, the 25 cash flow rows) and dict (the production result, the summary). Immutable: str (ZIP code, verdict), float and int (price, size, rates), and tuple (`Site.coordinates`). |
+| 8 | `__str__()` and one more operator overload | `__str__()` in `Site`, `Quote`, `LoanQuote`, and `Tariff`. `__eq__()` and `__lt__()` in `Quote`, so quotes can be compared and sorted by price per watt. |
+| 9 | Docstrings, headers and comments | Every module starts with a header docstring (file name, project, group, and purpose). Every class and function has a docstring right below its definition. Comments explain the constants and the less obvious lines. |
+| 10 | `__name__` | An `if __name__ == "__main__":` demo at the bottom of `exceptions.py`, `solar_site.py`, `cache.py`, `production.py`, `benchmark.py`, `quote.py`, `tariff.py`, and `economics.py`. The cache decorator also uses `func.__name__` to name the saved file. |
+
+### Part 2 (four components)
+
+| Component | Where it is in the code |
+| --- | --- |
+| List comprehension | `[round(kwh, 1) for kwh in monthly]` in `production.py`, and `[row["net"] for row in rows]` in `analysis.py`. |
+| Built-in modules | `json`, `os`, `csv`, `math`, `datetime`, and `pathlib`. |
+| Generator function | `cash_flows()` in `economics.py` yields one year of cash flow at a time. |
+| Decorator | `@cache_json` in `cache.py`, used on `fetch_pvwatts()` in `production.py`. |
+
+Two more are also used: `zip()` pairs the month names with the kWh values in `main.ipynb`, and `wrapper()` inside `cache_json()` is a closure that remembers the function it wraps.
+
+### Grading rubric
+
+| Rubric item | How it is met |
+| --- | --- |
+| Program correctness | `main.ipynb` runs from top to bottom without errors and prints the numbers in the "Example result" table. The 120 tests check the calculations against values worked out by hand. Wrong ZIP codes, text, zero, and negative numbers are rejected with a clear message. |
+| Part 1 and Part 2 requirements | See the two tables above. |
+| Proper code structure | The main program is `main.ipynb`. The functions and classes are in nine modules in the `solarcheck` package, and each module does one job. |
+| Names and formatting | Functions and variables use snake_case, classes use CapWords, and constants use UPPER_CASE. |
+| Docstrings, headers and comments | See row 9 of the Part 1 table. |
+| Logical program flow | The notebook follows the order of the homeowner's questions: the home and the quote, the production, the price, the payback, and the report. |
+| README and completeness | This file, `data/README.md` for the data sources, and all files needed to run the program. |
+| Video | See the Project Video section. |
+
+## Data sources
+
+All data is public. Nothing was created synthetically or by AI. The details are in `data/README.md`.
+
+- Lawrence Berkeley National Laboratory, Tracking the Sun public data file, 2026 update. Two filtered subsets are in `data/`: home systems with prices in six nearby states (the price check), and New Jersey home systems (the typical size).
+- PVWatts v8 API from NLR (formerly NREL) for the production estimate.
+- `data/nj_incentives.json`: the 2026 federal and New Jersey rules, typed in by hand, each with its source.
+- U.S. Energy Information Administration: the average New Jersey home electricity rate, 24.61 cents per kWh in August 2026.
+- GeoNames ZIP code table, downloaded by the pgeocode library on the first run.
+
+## Group members
+
+| Name | Email | Stevens ID | GitHub username |
+| --- | --- | --- | --- |
+| Shauryaditya Singh | ssingh88@stevens.edu | 20041741 | shauryadata |
+| Deeraj Rao | drao4@stevens.edu | 20044535 | deerajrao (commits) and deeraj-rao (pull request merges) |
+
+## Main contributions of each group member
+
+- Shauryaditya Singh: repository setup and data preparation (the two data subsets, `nj_incentives.json`, and `data/README.md`). The modules `exceptions.py`, `solar_site.py`, `cache.py`, `production.py`, and `benchmark.py` with their tests. The main program `main.ipynb`. This README.
+- Deeraj Rao: the modules `quote.py`, `tariff.py`, `economics.py`, and `analysis.py` with their tests (`test_quote.py`, `test_tariff.py`, `test_economics.py`, and `test_analysis.py`). The input checks for quotes and tariffs, and the CSV report.
+- Both: the project idea, the proposal, and the project video.
+
+## Project Video
+
+[Youtube](https://youtu.be/sL44Xc4ZGC0)
+
+## Module notes
+
+More detail on the quote, tariff, economics, and analysis modules.
 
 ### Quote models
 
 ```python
 from solarcheck.quote import LoanQuote, Quote
 
-cash = Quote(size_kw=8, price=28000)  # financing defaults to "cash"
+cash = Quote(size_kw=8, total_price=28000)  # financing defaults to "cash"
 loan = LoanQuote(size_kw=8, price=28000, term_years=10, apr=0.05, down_payment=5000)
-print(cash.cost_per_watt)
+print(cash)
 print(loan.monthly_payment())
 ```
 
 APR is a decimal (`0.05` means 5%). Loan terms are positive whole years.
+Size and price must be positive numbers, otherwise a `ValueError` is raised.
 Quotes compare equal when size, price, and financing match; loan terms are not
 part of equality. Sorting quotes orders them by cost per watt.
-The shared interface uses `price`, `financing`, `term_years`, and `apr`, replacing
-the earlier prototype names. Use the `cost_per_watt` property rather than a
-`price_per_watt()` method.
+The price check against real systems is `price_per_watt(quote)` in `benchmark.py`.
 
 Run the demo with `python -m solarcheck.quote` and its tests with
 `python -m pytest tests/test_quote.py`.
 
-## Manual tariffs
+### Manual tariffs
 
 ```python
 from solarcheck.tariff import Tariff
@@ -51,12 +270,12 @@ metered annual kWh is preferable when available.
 
 Pass the tariff directly to `cash_flows(...)`. Fixed charges remain payable
 after solar installation and are not counted as energy savings.
-OpenEI lookup is not implemented yet.
+The rate is typed in by hand. An automatic lookup from OpenEI is not part of this version.
 
 Run `python -m solarcheck.tariff` for the demo and
 `python -m pytest tests/test_tariff.py` for offline tests.
 
-## Economics
+### Economics
 
 `solarcheck.economics` reads the assumptions and NJ ADI rates from
 `data/nj_incentives.json`. `cash_flows(...)` yields 25 yearly dictionaries with
@@ -75,11 +294,11 @@ Run the fixed-input demo with `python -m solarcheck.economics` and the
 offline tests with `python -m pytest tests/test_economics.py`.
 The demo uses a manually entered `Tariff` with a fixed electricity rate.
 
-## Manual quote analysis
+### Quote analysis
 
-`QuoteAnalysis` combines a quote and tariff with supplied production and benchmark
-data. Site lookup, PVWatts estimation, and automatic benchmark loading are still
-planned; for now, `site` is a descriptive label, not a validated location.
+`QuoteAnalysis` combines a quote and a tariff with the production and benchmark
+values it is given. The site is passed as a text label. In `main.ipynb` these
+inputs come from `Site`, `estimate_production()`, and `price_per_watt()`.
 
 ```python
 from solarcheck.analysis import QuoteAnalysis
@@ -122,114 +341,3 @@ The analysis uses the current economics module's configured owned-system rules;
 it is not a general historical tax-credit calculator.
 
 Run the offline workflow tests with `python -m pytest tests/test_analysis.py`.
-Run analysis from the repository root: the current economics incentive loader
-resolves its data file relative to the working directory.
-
-## Project file and module structure
-
-```
-solarcheck/
-├── main.ipynb                 main program: imports the modules and runs one quote end to end
-├── README.md
-├── requirements.txt
-├── pytest.ini                 lets pytest find the package from the repo root
-├── .env.example               copy to .env and add your API keys
-├── solarcheck/                package with the modules
-│   ├── exceptions.py          custom exceptions
-│   ├── solar_site.py          Site class (location, roof tilt and direction)
-│   ├── quote.py               Quote and LoanQuote classes
-│   ├── tariff.py              Tariff class (utility rate and fixed charges)
-│   ├── production.py          PVWatts production estimate
-│   ├── cache.py               decorator that caches API responses to disk
-│   ├── benchmark.py           Tracking the Sun loader and price per watt benchmark
-│   ├── economics.py           payback, cash flow generator, NPV
-│   └── analysis.py            QuoteAnalysis (puts it all together) and report output
-├── tests/                     pytest test cases
-├── data/                      input data files (see data/README.md)
-└── cache/                     cached API responses (not committed)
-```
-
-## Dependencies, environment and libraries
-
-- Python 3.12 (also works on 3.13 and 3.14)
-- Libraries: see `requirements.txt` (pandas, numpy, matplotlib, requests, pytest, python-dotenv, pgeocode)
-- Jupyter kernel: (to be filled: kernel name used for main.ipynb)
-
-### Install on Mac
-
-```bash
-git clone https://github.com/shauryadata/solarcheck.git
-cd solarcheck
-python3.12 -m venv .venv     # the course allows Python 3.12, 3.13 or 3.14 only
-source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env        # then paste your API keys into .env
-```
-
-### Install on Windows
-
-```bat
-git clone https://github.com/shauryadata/solarcheck.git
-cd solarcheck
-py -3.12 -m venv .venv       :: the course allows Python 3.12, 3.13 or 3.14 only
-.venv\Scripts\activate
-pip install -r requirements.txt
-copy .env.example .env      :: then paste your API keys into .env
-```
-
-### API keys
-
-Two free keys are needed. Both arrive by email within a minute.
-
-- NREL / NLR developer key (PVWatts and the OpenEI utility rate database): https://developer.nlr.gov/signup/
-- EIA key (electricity price history): https://www.eia.gov/opendata/register.php
-
-## How to run the program
-
-(to be filled: step by step, exactly as the grader will follow it)
-
-## How the requirements are met
-
-### Part 1
-
-| # | Requirement | Where it is in the code |
-| --- | --- | --- |
-| 1 | Two classes with a relationship | (to be filled) |
-| 2 | Two functions | (to be filled) |
-| 3 | Two advanced libraries | (to be filled) |
-| 4 | Two exception scenarios and two pytest cases | (to be filled) |
-| 5 | Data I/O | (to be filled) |
-| 6 | Two loops and two if statements | (to be filled) |
-| 7 | Two mutable and two immutable types | (to be filled) |
-| 8 | `__str__()` and one more operator overload | (to be filled) |
-| 9 | Docstrings, headers and comments | (to be filled) |
-| 10 | `__name__` | (to be filled) |
-
-### Part 2 (four components)
-
-| Component | Where it is in the code |
-| --- | --- |
-| List comprehension | (to be filled) |
-| Built-in modules (json, datetime) | (to be filled) |
-| Generator function | (to be filled) |
-| Decorator | (to be filled) |
-
-## Group members
-
-| Name | Email | Stevens ID |
-| --- | --- | --- |
-| Shauryaditya Singh | ssingh88@stevens.edu | 20041741 |
-| Deeraj Rao | drao4@stevens.edu | 20044535 |
-
-## Main contributions of each group member
-
-- Shauryaditya Singh: (to be filled)
-- Deeraj Rao: (to be filled)
-
-## Data sources
-
-See `data/README.md`.
-
-## Project Video
-
-(YouTube unlisted link to be added)
