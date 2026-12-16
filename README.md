@@ -232,4 +232,4 @@ See `data/README.md`.
 
 ## Project Video
 
-(YouTube unlisted link to be added)
+[Youtube](https://youtu.be/sL44Xc4ZGC0)
